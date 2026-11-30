@@ -75,6 +75,10 @@ export function ExplorerToolbar({
             <div className="min-w-0 truncate text-sm font-medium text-[#F4F6FA]">
               Seus Favoritos
             </div>
+          ) : activeSection === 'updates' ? (
+            <div className="min-w-0 truncate text-sm font-medium text-[#F4F6FA]">
+              Últimos envios no Google Drive
+            </div>
           ) : isSearching ? (
             <div className="min-w-0 truncate text-sm text-[#929BAA]">
               Resultados para <span className="font-medium text-[#F4F6FA]">“{searchQuery}”</span>

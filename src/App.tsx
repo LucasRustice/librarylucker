@@ -7,12 +7,14 @@ import { HeroSearch } from './components/HeroSearch';
 import { InspectorDrawer } from './components/InspectorDrawer';
 import { CompactListRow, FileCard, FolderCard } from './components/MediaCards';
 import { SkeletonGrid } from './components/SkeletonGrid';
+import { UpdatesPanel } from './components/UpdatesPanel';
 import { useFavorites } from './hooks/useFavorites';
 import {
   ApiError,
   getFileMetadata,
   getFolderContents,
   getLibraryInfo,
+  getRecentUpdates,
   searchLibrary,
   triggerFileDownload,
 } from './services/api';
@@ -48,6 +50,10 @@ export default function App() {
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbNode[]>([]);
   const [folderItems, setFolderItems] = useState<LibraryItem[]>([]);
   const [folderNextToken, setFolderNextToken] = useState<string | null>(null);
+
+  const [recentUpdates, setRecentUpdates] = useState<LibraryItem[]>([]);
+  const [isUpdatesLoading, setIsUpdatesLoading] = useState<boolean>(false);
+  const [updatesError, setUpdatesError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [searchScope, setSearchScope] = useState<SearchScope>('global');
@@ -100,6 +106,23 @@ export default function App() {
       window.history.pushState({ folderId, fileId }, '', url.toString());
     } catch {
       // Ignora em ambientes sem manipulação de histórico
+    }
+  }, []);
+
+  const loadUpdates = useCallback(async (refresh = false) => {
+    setIsUpdatesLoading(true);
+    setUpdatesError(null);
+    try {
+      const data = await getRecentUpdates({ limit: 20, refresh });
+      setRecentUpdates(data.updates);
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : 'Não foi possível carregar as atualizações recentes.';
+      setUpdatesError(msg);
+    } finally {
+      setIsUpdatesLoading(false);
     }
   }, []);
 
@@ -190,7 +213,10 @@ export default function App() {
       const urlFile = params.get('file');
       const targetFolder = urlFolder || info.id;
 
-      await loadFolder(targetFolder, { pushHistory: false });
+      await Promise.all([
+        loadFolder(targetFolder, { pushHistory: false }),
+        loadUpdates(false),
+      ]);
 
       if (urlFile) {
         getFileMetadata(urlFile)
@@ -207,13 +233,12 @@ export default function App() {
       setErrorMessage(msg);
       setIsLoading(false);
     }
-  }, [loadFolder]);
+  }, [loadFolder, loadUpdates]);
 
   useEffect(() => {
     initializeLibrary();
   }, [initializeLibrary]);
 
-  // Suporte ao botão Voltar/Avançar do navegador
   useEffect(() => {
     const handlePopState = () => {
       if (!libraryInfo?.configured || !libraryInfo.id) return;
@@ -225,7 +250,6 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [libraryInfo, loadFolder]);
 
-  // Atalho de teclado '/' ou Ctrl/Cmd+K para focar a barra de pesquisa
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -245,7 +269,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Pesquisa com debounce quando em modo 'browse'
   useEffect(() => {
     const trimmed = searchQuery.trim();
     if (activeSection !== 'browse') return;
@@ -290,7 +313,17 @@ export default function App() {
   const isSearching = activeSection === 'browse' && searchQuery.trim().length > 0;
   const isAtRoot = breadcrumbs.length <= 1;
 
-  // Conjunto base de itens exibidos antes dos filtros/ordenação
+  const filteredUpdates = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return recentUpdates;
+    return recentUpdates.filter(
+      (item) =>
+        item.name.toLowerCase().includes(q) ||
+        item.typeLabel.toLowerCase().includes(q) ||
+        (item.path && item.path.join(' ').toLowerCase().includes(q))
+    );
+  }, [recentUpdates, searchQuery]);
+
   const baseItems = useMemo(() => {
     if (activeSection === 'favorites') {
       const q = searchQuery.trim().toLowerCase();
@@ -302,8 +335,11 @@ export default function App() {
           (item.path && item.path.join(' ').toLowerCase().includes(q))
       );
     }
+    if (activeSection === 'updates') {
+      return filteredUpdates;
+    }
     return isSearching ? searchResults : folderItems;
-  }, [activeSection, favorites, folderItems, isSearching, searchQuery, searchResults]);
+  }, [activeSection, favorites, filteredUpdates, folderItems, isSearching, searchQuery, searchResults]);
 
   const availableCategories = useMemo(() => {
     const set = new Set<ItemCategory>();
@@ -394,7 +430,7 @@ export default function App() {
   );
 
   const handleBack = useCallback(() => {
-    if (activeSection === 'favorites') {
+    if (activeSection === 'favorites' || activeSection === 'updates') {
       setActiveSection('browse');
       setSelectedCategory('all');
       return;
@@ -474,17 +510,25 @@ export default function App() {
   ]);
 
   const canGoBack =
-    activeSection === 'favorites' || isSearching || breadcrumbs.length > 1;
+    activeSection === 'favorites' ||
+    activeSection === 'updates' ||
+    isSearching ||
+    breadcrumbs.length > 1;
 
   const isNotConfigured = libraryInfo !== null && libraryInfo.configured === false;
-  const activeBusy = isLoading || isSearchLoading;
-  const hasMore = isSearching ? Boolean(searchNextToken) : Boolean(folderNextToken);
+  const activeBusy =
+    activeSection === 'updates'
+      ? isUpdatesLoading && recentUpdates.length === 0
+      : isLoading || isSearchLoading;
+  const hasMore =
+    activeSection === 'browse' && (isSearching ? Boolean(searchNextToken) : Boolean(folderNextToken));
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#08090D] text-[#F4F6FA]">
+    <div className="flex min-h-screen flex-col text-[#F4F6FA]">
       <Header
         activeSection={activeSection}
         favoritesCount={favorites.length}
+        updatesCount={recentUpdates.length}
         onSelectSection={(sec) => {
           setActiveSection(sec);
           setSelectedCategory('all');
@@ -552,11 +596,39 @@ export default function App() {
               onRefresh={() => {
                 if (currentFolderId) {
                   loadFolder(currentFolderId, { refresh: true });
-                  showToast('Atualizando pasta...');
+                  loadUpdates(true);
+                  showToast('Atualizando acervo...');
                 }
               }}
               onViewModeChange={handleViewModeChange}
             />
+
+            {/* Painel compacto de Atualizações recentes na tela inicial do Acervo */}
+            {activeSection === 'browse' &&
+              isAtRoot &&
+              !isSearching &&
+              selectedCategory === 'all' && (
+                <div className="mb-8">
+                  <UpdatesPanel
+                    updates={recentUpdates}
+                    isLoading={isUpdatesLoading}
+                    error={updatesError}
+                    mode="compact"
+                    isFavorite={isFavorite}
+                    onRefresh={() => {
+                      loadUpdates(true);
+                      showToast('Atualizações recarregadas');
+                    }}
+                    onOpenItem={handleOpenItem}
+                    onDownload={handleDownload}
+                    onToggleFavorite={handleToggleFavorite}
+                    onViewAll={() => {
+                      setActiveSection('updates');
+                      setSelectedCategory('all');
+                    }}
+                  />
+                </div>
+              )}
 
             {/* Ação rápida de limpar favoritos quando houver itens salvos */}
             {activeSection === 'favorites' && favorites.length > 0 && (
@@ -577,7 +649,22 @@ export default function App() {
             )}
 
             {/* Conteúdo Principal */}
-            {activeBusy ? (
+            {activeSection === 'updates' ? (
+              <UpdatesPanel
+                updates={filteredUpdates}
+                isLoading={isUpdatesLoading}
+                error={updatesError}
+                mode="full"
+                isFavorite={isFavorite}
+                onRefresh={() => {
+                  loadUpdates(true);
+                  showToast('Atualizando lista de envios...');
+                }}
+                onOpenItem={handleOpenItem}
+                onDownload={handleDownload}
+                onToggleFavorite={handleToggleFavorite}
+              />
+            ) : activeBusy ? (
               <SkeletonGrid viewMode={viewMode} />
             ) : errorMessage ? (
               <ErrorState
@@ -738,7 +825,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-[#293243]/70 bg-[#08090D] py-6">
+      <footer className="border-t border-[#293243]/70 bg-[#08090D]/90 py-6">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 text-xs text-[#929BAA] sm:flex-row sm:px-6 lg:px-8">
           <span>Biblioteca Digital Lucker</span>
           <span>Acervo servido sob demanda via Google Drive</span>

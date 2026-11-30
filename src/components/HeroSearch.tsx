@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react';
+import { Dices, ExternalLink, Search, X } from 'lucide-react';
 import type { RefObject } from 'react';
 import type { ActiveSection, SearchScope } from '../types/library';
 
@@ -50,8 +50,12 @@ export function HeroSearch({
 
           {/* Metadados contextuais limpos em texto plano sem cápsulas */}
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1 text-xs text-[#929BAA] sm:text-[13px]">
-            <span className="text-[#F4F6FA]/90 font-medium">
-              {activeSection === 'favorites' ? 'Coleção salva localmente' : currentFolderName}
+            <span className="font-medium text-[#F4F6FA]/90">
+              {activeSection === 'favorites'
+                ? 'Coleção salva localmente'
+                : activeSection === 'updates'
+                ? 'Envios recentes no Google Drive'
+                : currentFolderName}
             </span>
             <span aria-hidden="true" className="text-[#293243]">·</span>
             <span className="font-mono-tabular">
@@ -83,11 +87,13 @@ export function HeroSearch({
               placeholder={
                 activeSection === 'favorites'
                   ? 'Filtrar entre seus itens favoritos...'
+                  : activeSection === 'updates'
+                  ? 'Filtrar entre os arquivos adicionados recentemente...'
                   : 'Pesquisar por título, pasta, documento ou mídia...'
               }
               aria-label="Pesquisar na Biblioteca Digital Lucker"
               autoComplete="off"
-              className="h-13 w-full rounded-xl border border-[#293243] bg-[#0D111A] pl-12 pr-12 text-[15px] text-[#F4F6FA] placeholder-[#929BAA]/65 transition-all duration-150 focus:border-[#648BFF] focus:bg-[#151A24] focus:outline-none focus:ring-4 focus:ring-[#648BFF]/15 sm:h-14"
+              className="h-13 w-full rounded-xl border border-[#293243] bg-[#0D111A]/95 pl-12 pr-12 text-[15px] text-[#F4F6FA] placeholder-[#929BAA]/65 shadow-[inset_0_1px_0_0_rgba(244,246,250,0.03)] transition-all duration-150 focus:border-[#648BFF] focus:bg-[#151A24] focus:outline-none focus:ring-4 focus:ring-[#648BFF]/15 sm:h-14"
             />
             {searchQuery && (
               <button
@@ -101,11 +107,11 @@ export function HeroSearch({
             )}
           </div>
 
-          {/* Seletor de escopo (exibido apenas na navegação do acervo) */}
-          {activeSection === 'browse' && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Linha de escopo e atalhos externos */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {activeSection === 'browse' ? (
               <div
-                className="inline-flex items-center rounded-lg border border-[#293243] bg-[#0D111A] p-1"
+                className="inline-flex w-fit items-center rounded-lg border border-[#293243] bg-[#0D111A] p-1"
                 role="group"
                 aria-label="Escopo da pesquisa"
               >
@@ -133,12 +139,34 @@ export function HeroSearch({
                   Pasta atual e subpastas
                 </button>
               </div>
-
+            ) : (
               <span className="text-xs text-[#929BAA]/80">
                 Pressione <span className="font-mono-tabular text-[#F4F6FA]/80">/</span> para buscar rapidamente
               </span>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <a
+                href="https://bibliotecalucker.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#293243] bg-[#151A24] px-3.5 text-xs font-medium text-[#F4F6FA] whitespace-nowrap shadow-[inset_0_1px_0_0_rgba(244,246,250,0.03)] transition-colors duration-150 hover:border-[#648BFF]/60 hover:bg-[#1B2230] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF]"
+              >
+                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#648BFF]" />
+                <span>Não achou o livro? Pesquise aqui</span>
+              </a>
+
+              <a
+                href="https://lucasrustice.github.io/DADOS-LUCKER/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#293243] bg-[#151A24] px-3.5 text-xs font-medium text-[#F4F6FA] whitespace-nowrap shadow-[inset_0_1px_0_0_rgba(244,246,250,0.03)] transition-colors duration-150 hover:border-[#52D6D0]/60 hover:bg-[#1B2230] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#52D6D0]"
+              >
+                <Dices className="h-3.5 w-3.5 shrink-0 text-[#52D6D0]" />
+                <span>Gire os dados</span>
+              </a>
             </div>
-          )}
+          </div>
         </div>
       </div>
     </section>

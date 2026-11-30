@@ -27,6 +27,10 @@
     min-height: 100vh;
     overflow-x: hidden;
     background-color: var(--bg-void);
+    background-image:
+      radial-gradient(ellipse 80% 42% at 50% -8%, rgba(100, 139, 255, 0.085), transparent 70%),
+      radial-gradient(ellipse 55% 35% at 88% 8%, rgba(82, 214, 208, 0.045), transparent 65%);
+    background-attachment: fixed;
     color: var(--text-primary);
     letter-spacing: 0.005em;
   }
@@ -41,7 +45,6 @@
   }
 }
 
-/* Scrollbar discreta para trilhas de navegação horizontais */
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;

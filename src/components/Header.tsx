@@ -5,6 +5,7 @@ import { BrandMark } from './BrandMark';
 interface HeaderProps {
   activeSection: ActiveSection;
   favoritesCount: number;
+  updatesCount: number;
   onSelectSection: (section: ActiveSection) => void;
   onResetToRoot: () => void;
   onFocusSearch: () => void;
@@ -13,31 +14,32 @@ interface HeaderProps {
 export function Header({
   activeSection,
   favoritesCount,
+  updatesCount,
   onSelectSection,
   onResetToRoot,
   onFocusSearch,
 }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-[#293243]/80 bg-[#08090D]/85 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-[#293243]/75 bg-[#08090D]/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Zona 1: Marca (elemento único em linha única) */}
         <button
           type="button"
           onClick={onResetToRoot}
-          className="group flex shrink-0 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] rounded-lg"
+          className="group flex shrink-0 items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF]"
         >
           <BrandMark className="h-8 w-8 shrink-0 transition-transform duration-200 group-hover:scale-[1.03]" />
-          <span className="font-display text-base sm:text-lg font-semibold tracking-tight text-[#F4F6FA] whitespace-nowrap">
+          <span className="font-display text-base font-semibold tracking-tight text-[#F4F6FA] whitespace-nowrap sm:text-lg">
             Biblioteca Digital Lucker
           </span>
         </button>
 
         {/* Zona 2: Navegação limpa em linha única */}
-        <nav className="flex items-center gap-5 sm:gap-7" aria-label="Navegação principal">
+        <nav className="flex items-center gap-4 sm:gap-7" aria-label="Navegação principal">
           <button
             type="button"
             onClick={() => onSelectSection('browse')}
-            className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] rounded ${
+            className={`relative py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] rounded sm:text-sm ${
               activeSection === 'browse'
                 ? 'text-[#F4F6FA]'
                 : 'text-[#929BAA] hover:text-[#F4F6FA]'
@@ -54,8 +56,31 @@ export function Header({
 
           <button
             type="button"
+            onClick={() => onSelectSection('updates')}
+            className={`relative py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] rounded sm:text-sm ${
+              activeSection === 'updates'
+                ? 'text-[#F4F6FA]'
+                : 'text-[#929BAA] hover:text-[#F4F6FA]'
+            }`}
+          >
+            <span>Atualizações</span>
+            {updatesCount > 0 && (
+              <span className="ml-1.5 hidden font-mono-tabular text-xs text-[#52D6D0] sm:inline">
+                ({updatesCount})
+              </span>
+            )}
+            {activeSection === 'updates' && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 -bottom-[1px] h-[2px] rounded-full bg-[#52D6D0]"
+              />
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => onSelectSection('favorites')}
-            className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] rounded ${
+            className={`relative py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] rounded sm:text-sm ${
               activeSection === 'favorites'
                 ? 'text-[#F4F6FA]'
                 : 'text-[#929BAA] hover:text-[#F4F6FA]'
@@ -63,14 +88,14 @@ export function Header({
           >
             <span>Favoritos</span>
             {favoritesCount > 0 && (
-              <span className="ml-1.5 font-mono-tabular text-xs text-[#52D6D0]">
+              <span className="ml-1.5 font-mono-tabular text-xs text-[#9275E8]">
                 ({favoritesCount})
               </span>
             )}
             {activeSection === 'favorites' && (
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 -bottom-[1px] h-[2px] rounded-full bg-[#52D6D0]"
+                className="absolute inset-x-0 -bottom-[1px] h-[2px] rounded-full bg-[#9275E8]"
               />
             )}
           </button>
@@ -81,7 +106,7 @@ export function Header({
           <button
             type="button"
             onClick={onFocusSearch}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#293243] bg-[#151A24] px-3.5 text-sm font-medium text-[#F4F6FA] whitespace-nowrap shrink-0 transition-colors duration-150 hover:border-[#648BFF]/60 hover:bg-[#1B2230] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF]"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#293243] bg-[#151A24] px-3 text-sm font-medium text-[#F4F6FA] whitespace-nowrap shrink-0 shadow-[inset_0_1px_0_0_rgba(244,246,250,0.04)] transition-colors duration-150 hover:border-[#648BFF]/60 hover:bg-[#1B2230] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] sm:px-3.5"
             aria-label="Ir para o campo de pesquisa"
           >
             <Search className="h-4 w-4 text-[#648BFF]" />

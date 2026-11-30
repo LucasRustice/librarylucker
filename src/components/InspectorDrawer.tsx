@@ -201,6 +201,14 @@ export function InspectorDrawer({
                   <dd className="text-right font-mono-tabular text-[#F4F6FA]">{item.dimensions}</dd>
                 </div>
               )}
+              {item.createdAt && (
+                <div className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+                  <dt className="shrink-0 text-[#929BAA]">Adicionado em</dt>
+                  <dd className="text-right font-mono-tabular text-[#52D6D0]">
+                    {item.createdAt}
+                  </dd>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                 <dt className="shrink-0 text-[#929BAA]">Modificado em</dt>
                 <dd className="text-right font-mono-tabular text-[#F4F6FA]">

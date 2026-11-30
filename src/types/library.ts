@@ -18,7 +18,7 @@ export type ViewMode = 'grid' | 'list';
 
 export type SearchScope = 'global' | 'folder';
 
-export type ActiveSection = 'browse' | 'favorites';
+export type ActiveSection = 'browse' | 'updates' | 'favorites';
 
 export interface BreadcrumbNode {
   id: string;
@@ -34,6 +34,8 @@ export interface LibraryItem {
   typeLabel: string;
   sizeBytes: number | null;
   size: string;
+  createdTime?: string | null;
+  createdAt?: string;
   modifiedTime: string | null;
   updatedAt: string;
   previewKind: PreviewKind;
@@ -84,4 +86,10 @@ export interface SearchResponse {
   total: number;
   nextPageToken: string | null;
   categoriesPresent: ItemCategory[];
+}
+
+export interface UpdatesResponse {
+  updates: LibraryItem[];
+  total: number;
+  fetchedAt: string;
 }

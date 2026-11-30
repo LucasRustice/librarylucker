@@ -1,4 +1,12 @@
-import type { FolderResponse, LibraryInfo, LibraryItem, SearchResponse, SearchScope, SortOption } from '../types/library';
+import type {
+  FolderResponse,
+  LibraryInfo,
+  LibraryItem,
+  SearchResponse,
+  SearchScope,
+  SortOption,
+  UpdatesResponse,
+} from '../types/library';
 
 export class ApiError extends Error {
   code: string;
@@ -36,6 +44,16 @@ async function fetchJson<T>(input: string, signal?: AbortSignal): Promise<T> {
 
 export function getLibraryInfo(signal?: AbortSignal): Promise<LibraryInfo> {
   return fetchJson<LibraryInfo>('/api/library', signal);
+}
+
+export function getRecentUpdates(
+  options: { limit?: number; refresh?: boolean; signal?: AbortSignal } = {}
+): Promise<UpdatesResponse> {
+  const params = new URLSearchParams();
+  if (options.limit) params.set('limit', String(options.limit));
+  if (options.refresh) params.set('refresh', '1');
+  const qs = params.toString();
+  return fetchJson<UpdatesResponse>(`/api/updates${qs ? `?${qs}` : ''}`, options.signal);
 }
 
 export function getFolderContents(

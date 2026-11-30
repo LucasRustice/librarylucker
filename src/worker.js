@@ -455,6 +455,8 @@ function serializeItem(raw, config, extraPath = null) {
     typeLabel: getFileTypeLabel(raw.mimeType, category, raw.name),
     sizeBytes: Number.isFinite(sizeBytes) ? sizeBytes : null,
     size: readableSize(sizeBytes),
+    createdTime: raw.createdTime || null,
+    createdAt: formatDateTz(raw.createdTime, config.timeZone),
     modifiedTime: raw.modifiedTime || null,
     updatedAt: formatDateTz(raw.modifiedTime, config.timeZone),
     previewKind,
@@ -482,7 +484,7 @@ async function getItemMeta(itemId, token, bypassCache = false) {
   }
 
   const fields =
-    'id,name,mimeType,parents,trashed,size,modifiedTime,hasThumbnail,thumbnailLink,webViewLink,imageMediaMetadata(width,height)';
+    'id,name,mimeType,parents,trashed,size,createdTime,modifiedTime,hasThumbnail,thumbnailLink,webViewLink,imageMediaMetadata(width,height)';
   const url = `${DRIVE_API_BASE}/files/${encodeURIComponent(itemId)}?fields=${encodeURIComponent(fields)}&supportsAllDrives=true`;
   const data = await driveJson(url, token);
 
@@ -678,7 +680,7 @@ async function handleGetFolder(folderId, url, config, corsHeaders) {
 
   const q = `'${folderId}' in parents and trashed = false`;
   const fields =
-    'nextPageToken,files(id,name,mimeType,size,modifiedTime,hasThumbnail,thumbnailLink,webViewLink,imageMediaMetadata(width,height))';
+    'nextPageToken,files(id,name,mimeType,size,createdTime,modifiedTime,hasThumbnail,thumbnailLink,webViewLink,imageMediaMetadata(width,height))';
 
   const params = new URLSearchParams({
     q,
@@ -998,6 +1000,93 @@ async function handleGetFileMeta(fileId, config, corsHeaders) {
   );
 }
 
+async function handleGetUpdates(url, config, corsHeaders) {
+  if (!config.configured) {
+    return errorResponse(
+      'CREDENTIALS_MISSING',
+      'Credenciais da Conta de Serviço do Google Drive ainda não configuradas no ambiente.',
+      503,
+      corsHeaders
+    );
+  }
+
+  const rawLimit = Number(url.searchParams.get('limit') || 12);
+  const limit = Math.min(24, Math.max(1, Number.isFinite(rawLimit) ? rawLimit : 12));
+  const bypassCache = url.searchParams.get('refresh') === '1';
+
+  const cacheKey = `updates:${config.rootFolderId}:${limit}`;
+  const now = Date.now();
+  if (!bypassCache) {
+    const cached = folderPageCache.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      return jsonResponse(cached.data, 200, { 'Cache-Control': 'public, max-age=60' }, corsHeaders);
+    }
+  }
+
+  const token = await getAccessToken(config);
+  const q = `trashed = false and mimeType != '${FOLDER_MIME}'`;
+  const fields =
+    'nextPageToken,files(id,name,mimeType,parents,size,createdTime,modifiedTime,hasThumbnail,thumbnailLink,webViewLink,imageMediaMetadata(width,height))';
+
+  const verifiedUpdates = [];
+  let pageToken = '';
+  let pagesChecked = 0;
+
+  while (verifiedUpdates.length < limit && pagesChecked < 3) {
+    const params = new URLSearchParams({
+      q,
+      fields,
+      pageSize: '40',
+      orderBy: 'createdTime desc',
+      supportsAllDrives: 'true',
+      includeItemsFromAllDrives: 'true',
+    });
+    if (pageToken) params.set('pageToken', pageToken);
+
+    const listData = await driveJson(`${DRIVE_API_BASE}/files?${params.toString()}`, token);
+    const candidates = Array.isArray(listData.files) ? listData.files : [];
+
+    const checks = await Promise.all(
+      candidates.map(async (item) => {
+        try {
+          const check = await resolveConfinement(item.id, config.rootFolderId, token, bypassCache);
+          if (!check.inside) return null;
+          const parentNames = check.chain.slice(0, -1).map((node) => node.name);
+          return serializeItem(item, config, parentNames);
+        } catch {
+          return null;
+        }
+      })
+    );
+
+    for (const item of checks) {
+      if (item && verifiedUpdates.length < limit) {
+        verifiedUpdates.push(item);
+      }
+    }
+
+    pageToken = listData.nextPageToken || '';
+    pagesChecked += 1;
+    if (!pageToken) break;
+  }
+
+  const payload = {
+    updates: verifiedUpdates,
+    total: verifiedUpdates.length,
+    fetchedAt: formatDateTz(new Date().toISOString(), config.timeZone),
+  };
+
+  pruneCache(folderPageCache, 400);
+  folderPageCache.set(cacheKey, { data: payload, expiresAt: now + FOLDER_CACHE_TTL_MS });
+
+  return jsonResponse(
+    payload,
+    200,
+    { 'Cache-Control': bypassCache ? 'no-store' : 'public, max-age=60' },
+    corsHeaders
+  );
+}
+
 /**
  * Roteador principal da API — usado diretamente pelo Cloudflare Worker e pelo servidor Express de preview.
  */
@@ -1035,6 +1124,10 @@ export async function handleApiRequest(request, env = {}) {
 
     if (path === '/api/library') {
       return await handleGetLibrary(config, corsHeaders);
+    }
+
+    if (path === '/api/updates') {
+      return await handleGetUpdates(url, config, corsHeaders);
     }
 
     if (path === '/api/search') {
@@ -1088,7 +1181,9 @@ export default {
         typeof caches !== 'undefined' &&
         caches.default &&
         request.method === 'GET' &&
-        (url.pathname === '/api/library' || url.pathname.startsWith('/api/folders/')) &&
+        (url.pathname === '/api/library' ||
+          url.pathname === '/api/updates' ||
+          url.pathname.startsWith('/api/folders/')) &&
         url.searchParams.get('refresh') !== '1';
 
       if (canEdgeCache) {

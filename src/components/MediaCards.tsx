@@ -79,7 +79,7 @@ export function FolderCard({
           onOpen(item);
         }
       }}
-      className="group relative flex flex-col justify-between rounded-xl border border-[#293243] bg-[#151A24] p-4 transition-all duration-150 hover:-translate-y-0.5 hover:border-[#52D6D0]/55 hover:bg-[#1B2230] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] cursor-pointer"
+      className="group relative flex flex-col justify-between rounded-xl border border-[#293243]/90 bg-[#151A24] p-4 shadow-[inset_0_1px_0_0_rgba(244,246,250,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#52D6D0]/55 hover:bg-[#1B2230] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] cursor-pointer"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#293243] bg-[#0D111A] transition-colors group-hover:border-[#52D6D0]/40">
@@ -174,7 +174,7 @@ export function FileCard({
           onOpen(item);
         }
       }}
-      className="group flex flex-col overflow-hidden rounded-xl border border-[#293243] bg-[#151A24] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#648BFF]/55 hover:bg-[#1B2230] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] cursor-pointer"
+      className="group flex flex-col overflow-hidden rounded-xl border border-[#293243]/90 bg-[#151A24] shadow-[inset_0_1px_0_0_rgba(244,246,250,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#648BFF]/55 hover:bg-[#1B2230] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] cursor-pointer"
     >
       {/* Zona visual superior (prévia real ou representação tipográfica limpa) */}
       <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[#293243]/70 bg-[#0D111A]">
@@ -321,7 +321,7 @@ export function CompactListRow({
           onOpen(item);
         }
       }}
-      className="group flex items-center justify-between gap-3 rounded-xl border border-[#293243] bg-[#151A24] px-3.5 py-2.5 transition-colors duration-150 hover:border-[#648BFF]/55 hover:bg-[#1B2230] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] cursor-pointer sm:px-4"
+      className="group flex items-center justify-between gap-3 rounded-xl border border-[#293243]/90 bg-[#151A24] px-3.5 py-2.5 shadow-[inset_0_1px_0_0_rgba(244,246,250,0.03)] transition-colors duration-150 hover:border-[#648BFF]/55 hover:bg-[#1B2230] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] cursor-pointer sm:px-4"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#293243] bg-[#0D111A]">
