@@ -1,0 +1,6 @@
+{
+  "name": "Biblioteca Digital Lucker",
+  "description": "Plataforma editorial escura para explorar, pesquisar e acessar o acervo da Biblioteca Digital Lucker via Google Drive e Cloudflare Workers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

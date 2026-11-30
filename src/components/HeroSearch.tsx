@@ -1,0 +1,146 @@
+import { Search, X } from 'lucide-react';
+import type { RefObject } from 'react';
+import type { ActiveSection, SearchScope } from '../types/library';
+
+interface HeroSearchProps {
+  searchInputRef: RefObject<HTMLInputElement | null>;
+  searchQuery: string;
+  searchScope: SearchScope;
+  activeSection: ActiveSection;
+  currentFolderName: string;
+  isAtRoot: boolean;
+  folderCount: number;
+  fileCount: number;
+  timeZone: string;
+  onSearchChange: (value: string) => void;
+  onClearSearch: () => void;
+  onScopeChange: (scope: SearchScope) => void;
+}
+
+export function HeroSearch({
+  searchInputRef,
+  searchQuery,
+  searchScope,
+  activeSection,
+  currentFolderName,
+  isAtRoot,
+  folderCount,
+  fileCount,
+  timeZone,
+  onSearchChange,
+  onClearSearch,
+  onScopeChange,
+}: HeroSearchProps) {
+  return (
+    <section className="relative border-b border-[#293243]/70 pb-8 pt-8 sm:pt-10">
+      {/* Iluminação atmosférica discreta no fundo */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-12 left-1/2 h-56 w-[min(780px,95vw)] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(100,139,255,0.10)_0%,rgba(82,214,208,0.04)_45%,transparent_72%)] blur-2xl"
+      />
+
+      <div className="relative mx-auto max-w-4xl">
+        <div className="space-y-3">
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-[#F4F6FA] sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12] [text-wrap:balance]">
+            Biblioteca Digital Lucker
+          </h1>
+          <p className="max-w-2xl text-base leading-relaxed text-[#929BAA] sm:text-[1.0625rem]">
+            Uma biblioteca digital para explorar, descobrir e acessar conteúdos em um único lugar.
+          </p>
+
+          {/* Metadados contextuais limpos em texto plano sem cápsulas */}
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1 text-xs text-[#929BAA] sm:text-[13px]">
+            <span className="text-[#F4F6FA]/90 font-medium">
+              {activeSection === 'favorites' ? 'Coleção salva localmente' : currentFolderName}
+            </span>
+            <span aria-hidden="true" className="text-[#293243]">·</span>
+            <span className="font-mono-tabular">
+              {folderCount} {folderCount === 1 ? 'pasta' : 'pastas'}
+            </span>
+            <span aria-hidden="true" className="text-[#293243]">·</span>
+            <span className="font-mono-tabular">
+              {fileCount} {fileCount === 1 ? 'arquivo' : 'arquivos'}
+            </span>
+            <span aria-hidden="true" className="hidden sm:inline text-[#293243]">·</span>
+            <span className="hidden sm:inline font-mono-tabular text-[#929BAA]/80">
+              {timeZone}
+            </span>
+          </div>
+        </div>
+
+        {/* Barra de pesquisa em destaque */}
+        <div className="mt-6 space-y-3">
+          <div className="relative flex items-center">
+            <Search
+              className="pointer-events-none absolute left-4 h-5 w-5 text-[#648BFF]"
+              aria-hidden="true"
+            />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder={
+                activeSection === 'favorites'
+                  ? 'Filtrar entre seus itens favoritos...'
+                  : 'Pesquisar por título, pasta, documento ou mídia...'
+              }
+              aria-label="Pesquisar na Biblioteca Digital Lucker"
+              autoComplete="off"
+              className="h-13 w-full rounded-xl border border-[#293243] bg-[#0D111A] pl-12 pr-12 text-[15px] text-[#F4F6FA] placeholder-[#929BAA]/65 transition-all duration-150 focus:border-[#648BFF] focus:bg-[#151A24] focus:outline-none focus:ring-4 focus:ring-[#648BFF]/15 sm:h-14"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={onClearSearch}
+                aria-label="Limpar pesquisa"
+                className="absolute right-2.5 flex h-9 w-9 items-center justify-center rounded-lg text-[#929BAA] transition-colors hover:bg-[#1B2230] hover:text-[#F4F6FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Seletor de escopo (exibido apenas na navegação do acervo) */}
+          {activeSection === 'browse' && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                className="inline-flex items-center rounded-lg border border-[#293243] bg-[#0D111A] p-1"
+                role="group"
+                aria-label="Escopo da pesquisa"
+              >
+                <button
+                  type="button"
+                  onClick={() => onScopeChange('global')}
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 ${
+                    searchScope === 'global'
+                      ? 'bg-[#1B2230] text-[#F4F6FA]'
+                      : 'text-[#929BAA] hover:text-[#F4F6FA]'
+                  }`}
+                >
+                  Toda a biblioteca
+                </button>
+                <button
+                  type="button"
+                  disabled={isAtRoot}
+                  onClick={() => onScopeChange('folder')}
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
+                    searchScope === 'folder'
+                      ? 'bg-[#1B2230] text-[#52D6D0]'
+                      : 'text-[#929BAA] hover:text-[#F4F6FA]'
+                  }`}
+                >
+                  Pasta atual e subpastas
+                </button>
+              </div>
+
+              <span className="text-xs text-[#929BAA]/80">
+                Pressione <span className="font-mono-tabular text-[#F4F6FA]/80">/</span> para buscar rapidamente
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

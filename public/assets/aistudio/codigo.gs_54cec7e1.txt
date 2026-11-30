@@ -1,0 +1,378 @@
+const ROOT_FOLDER_ID = '1BF4wr1jUg4QcCw-iVNDPokMt9C-nCtOv';
+const TIME_ZONE = 'America/Sao_Paulo';
+const MAX_RESULTS = 100;
+const MAX_ITEMS = 500;
+
+// Cole aqui a URL pública direta da imagem quadrada usada na prévia.
+const OG_IMAGE_URL = 'https://pin.it/3wVVTgtT5';
+
+function doGet() {
+  const template = HtmlService.createTemplateFromFile('Index.html');
+  template.ogImageUrl = OG_IMAGE_URL;
+
+  return template.evaluate()
+    .setTitle('Biblioteca - Łᵾckєr 🌙')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function getLibraryInfo() {
+  const root = DriveApp.getFolderById(ROOT_FOLDER_ID);
+  return {
+    id: root.getId(),
+    name: root.getName(),
+    url: root.getUrl(),
+    updatedAt: formatDate(new Date())
+  };
+}
+
+function getFolderContents(folderId) {
+  const folder = DriveApp.getFolderById(folderId);
+  const root = DriveApp.getFolderById(ROOT_FOLDER_ID);
+
+  if (!isInsideRoot(folder, root)) {
+    throw new Error('Esta pasta não pertence à biblioteca.');
+  }
+
+  const folders = [];
+  const files = [];
+  const folderIterator = folder.getFolders();
+  const fileIterator = folder.getFiles();
+
+  while (folderIterator.hasNext() && folders.length < MAX_ITEMS) {
+    folders.push(serializeFolder(folderIterator.next()));
+  }
+
+  while (fileIterator.hasNext() && files.length < MAX_ITEMS) {
+    files.push(serializeFile(fileIterator.next()));
+  }
+
+  folders.sort(sortByName);
+  files.sort(sortByName);
+
+  return {
+    id: folder.getId(),
+    name: folder.getName(),
+    url: folder.getUrl(),
+    folders: folders,
+    files: files,
+    totalFolders: folders.length,
+    totalFiles: files.length
+  };
+}
+
+function searchLibrary(query) {
+  query = normalizeText(query);
+
+  if (!query) {
+    return [];
+  }
+
+  const root = DriveApp.getFolderById(ROOT_FOLDER_ID);
+  const results = [];
+
+  searchRecursive(root, [], query, results);
+
+  return results.slice(0, MAX_RESULTS);
+}
+
+function searchRecursive(folder, parentPath, query, results) {
+  if (results.length >= MAX_RESULTS) {
+    return;
+  }
+
+  const currentPath = parentPath.concat(folder.getName());
+  const folders = folder.getFolders();
+
+  while (folders.hasNext() && results.length < MAX_RESULTS) {
+    const child = folders.next();
+    const name = child.getName();
+
+    if (normalizeText(name).indexOf(query) !== -1) {
+      results.push({
+        id: child.getId(),
+        name: name,
+        type: 'folder',
+        mimeType: 'folder',
+        url: child.getUrl(),
+        path: currentPath
+      });
+    }
+
+    searchRecursive(child, currentPath, query, results);
+  }
+
+  if (results.length >= MAX_RESULTS) {
+    return;
+  }
+
+  const files = folder.getFiles();
+
+  while (files.hasNext() && results.length < MAX_RESULTS) {
+    const file = files.next();
+    const name = file.getName();
+
+    if (normalizeText(name).indexOf(query) !== -1) {
+      results.push({
+        id: file.getId(),
+        name: name,
+        type: 'file',
+        mimeType: file.getMimeType(),
+        url: file.getUrl(),
+        size: readableSize(file.getSize()),
+        updatedAt: formatDate(file.getLastUpdated()),
+        path: currentPath
+      });
+    }
+  }
+}
+
+function serializeFolder(folder) {
+  return {
+    id: folder.getId(),
+    name: folder.getName(),
+    type: 'folder',
+    mimeType: 'folder',
+    url: folder.getUrl()
+  };
+}
+
+function serializeFile(file) {
+  return {
+    id: file.getId(),
+    name: file.getName(),
+    type: 'file',
+    mimeType: file.getMimeType(),
+    url: file.getUrl(),
+    size: readableSize(file.getSize()),
+    updatedAt: formatDate(file.getLastUpdated())
+  };
+}
+
+function isInsideRoot(folder, root) {
+  if (folder.getId() === root.getId()) {
+    return true;
+  }
+
+  let current = folder;
+  const visited = {};
+
+  while (current) {
+    const id = current.getId();
+
+    if (visited[id]) {
+      return false;
+    }
+
+    visited[id] = true;
+
+    const parents = current.getParents();
+
+    if (!parents.hasNext()) {
+      return false;
+    }
+
+    const parent = parents.next();
+
+    if (parent.getId() === root.getId()) {
+      return true;
+    }
+
+    current = parent;
+  }
+
+  return false;
+}
+
+function getDriveUrl(id, type) {
+  if (type === 'folder') {
+    const folder = DriveApp.getFolderById(id);
+    const root = DriveApp.getFolderById(ROOT_FOLDER_ID);
+
+    if (!isInsideRoot(folder, root)) {
+      throw new Error('Esta pasta não pertence à biblioteca.');
+    }
+
+    return folder.getUrl();
+  }
+
+  const file = DriveApp.getFileById(id);
+  const parents = file.getParents();
+  const root = DriveApp.getFolderById(ROOT_FOLDER_ID);
+  let valid = false;
+
+  while (parents.hasNext()) {
+    if (isInsideRoot(parents.next(), root)) {
+      valid = true;
+    }
+  }
+
+  if (!valid) {
+    throw new Error('Este arquivo não pertence à biblioteca.');
+  }
+
+  return file.getUrl();
+}
+
+// Retorna o conteúdo codificado em Base64 para iniciar o download.
+// Pastas são compactadas em ZIP, pois o Apps Script não possui
+// compactação RAR nativa.
+function getDownloadPayload(id, type) {
+  const root = DriveApp.getFolderById(ROOT_FOLDER_ID);
+  let blob;
+
+  if (type === 'folder') {
+    const folder = DriveApp.getFolderById(id);
+
+    if (!isInsideRoot(folder, root)) {
+      throw new Error('Esta pasta não pertence à biblioteca.');
+    }
+
+    const blobs = [];
+
+    collectFolderBlobs(folder, '', blobs);
+
+    if (!blobs.length) {
+      throw new Error('Esta pasta está vazia.');
+    }
+
+    blob = Utilities.zip(
+      blobs,
+      safeFileName(folder.getName()) + '.zip'
+    );
+  } else {
+    const file = DriveApp.getFileById(id);
+    const parents = file.getParents();
+    let valid = false;
+
+    while (parents.hasNext()) {
+      if (isInsideRoot(parents.next(), root)) {
+        valid = true;
+      }
+    }
+
+    if (!valid) {
+      throw new Error('Este arquivo não pertence à biblioteca.');
+    }
+
+    const mime = file.getMimeType();
+
+    if (mime === MimeType.GOOGLE_DOCS) {
+      blob = file
+        .getAs(MimeType.MICROSOFT_WORD)
+        .setName(withExtension(file.getName(), '.docx'));
+    } else if (mime === MimeType.GOOGLE_SHEETS) {
+      blob = file
+        .getAs(MimeType.MICROSOFT_EXCEL)
+        .setName(withExtension(file.getName(), '.xlsx'));
+    } else if (mime === MimeType.GOOGLE_SLIDES) {
+      blob = file
+        .getAs(MimeType.MICROSOFT_POWERPOINT)
+        .setName(withExtension(file.getName(), '.pptx'));
+    } else if (mime === MimeType.GOOGLE_DRAWINGS) {
+      blob = file
+        .getAs('application/pdf')
+        .setName(withExtension(file.getName(), '.pdf'));
+    } else {
+      blob = file.getBlob().setName(file.getName());
+    }
+  }
+
+  return {
+    fileName: blob.getName(),
+    mimeType: blob.getContentType() || 'application/octet-stream',
+    data: Utilities.base64Encode(blob.getBytes())
+  };
+}
+
+function collectFolderBlobs(folder, prefix, output) {
+  const files = folder.getFiles();
+
+  while (files.hasNext()) {
+    const file = files.next();
+    let blob;
+    const mime = file.getMimeType();
+
+    if (mime === MimeType.GOOGLE_DOCS) {
+      blob = file
+        .getAs(MimeType.MICROSOFT_WORD)
+        .setName(withExtension(file.getName(), '.docx'));
+    } else if (mime === MimeType.GOOGLE_SHEETS) {
+      blob = file
+        .getAs(MimeType.MICROSOFT_EXCEL)
+        .setName(withExtension(file.getName(), '.xlsx'));
+    } else if (mime === MimeType.GOOGLE_SLIDES) {
+      blob = file
+        .getAs(MimeType.MICROSOFT_POWERPOINT)
+        .setName(withExtension(file.getName(), '.pptx'));
+    } else if (mime === MimeType.GOOGLE_DRAWINGS) {
+      blob = file
+        .getAs('application/pdf')
+        .setName(withExtension(file.getName(), '.pdf'));
+    } else {
+      blob = file.getBlob().setName(file.getName());
+    }
+
+    blob.setName(prefix + blob.getName());
+    output.push(blob);
+  }
+
+  const folders = folder.getFolders();
+
+  while (folders.hasNext()) {
+    const child = folders.next();
+
+    collectFolderBlobs(
+      child,
+      prefix + child.getName() + '/',
+      output
+    );
+  }
+}
+
+function withExtension(name, ext) {
+  const clean = String(name || 'arquivo').replace(/\.[^.]+$/, '');
+  return clean + ext;
+}
+
+function safeFileName(name) {
+  return String(name || 'pasta').replace(/[\\/:*?"<>|]/g, '_');
+}
+
+function normalizeText(text) {
+  return String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+function sortByName(a, b) {
+  return a.name.localeCompare(b.name, 'pt-BR', {
+    sensitivity: 'base',
+    numeric: true
+  });
+}
+
+function formatDate(date) {
+  return Utilities.formatDate(
+    date,
+    TIME_ZONE,
+    'dd/MM/yyyy HH:mm'
+  );
+}
+
+function readableSize(bytes) {
+  if (!bytes || bytes <= 0) {
+    return '';
+  }
+
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const index = Math.min(
+    Math.floor(Math.log(bytes) / Math.log(1024)),
+    units.length - 1
+  );
+
+  return (
+    bytes / Math.pow(1024, index)
+  ).toFixed(index === 0 ? 0 : 1) + ' ' + units[index];
+}

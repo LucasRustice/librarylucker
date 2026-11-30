@@ -1,0 +1,16 @@
+name = "biblioteca-digital-lucker"
+main = "src/worker.js"
+compatibility_date = "2024-11-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[vars]
+GOOGLE_DRIVE_ROOT_FOLDER_ID = "1BF4wr1jUg4QcCw-iVNDPokMt9C-nCtOv"
+LIBRARY_TIMEZONE = "America/Sao_Paulo"
+
+# Configure as credenciais privadas via Wrangler Secrets antes de publicar:
+# npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON
+# (ou GOOGLE_CLIENT_EMAIL e GOOGLE_PRIVATE_KEY)
