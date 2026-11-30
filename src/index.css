@@ -20,11 +20,14 @@
     color: var(--text-primary);
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     scroll-behavior: smooth;
+    overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     min-height: 100vh;
+    min-height: 100dvh;
     overflow-x: hidden;
     background-color: var(--bg-void);
     background-image:

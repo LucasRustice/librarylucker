@@ -95,7 +95,7 @@ export function FolderCard({
             }}
             aria-label={isFavorite ? 'Remover pasta dos favoritos' : 'Favoritar pasta'}
             title={isFavorite ? 'Remover dos favoritos' : 'Favoritar'}
-            className={`inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] ${
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] sm:h-10 sm:w-10 ${
               isFavorite
                 ? 'text-[#52D6D0] hover:bg-[#0D111A]'
                 : 'text-[#929BAA] hover:bg-[#0D111A] hover:text-[#F4F6FA]'
@@ -112,7 +112,7 @@ export function FolderCard({
             }}
             aria-label="Copiar link da pasta"
             title="Copiar link"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#929BAA] transition-colors hover:bg-[#0D111A] hover:text-[#F4F6FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#929BAA] transition-colors hover:bg-[#0D111A] hover:text-[#F4F6FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] sm:h-10 sm:w-10"
           >
             <Share2 className="h-4 w-4" />
           </button>
@@ -120,7 +120,7 @@ export function FolderCard({
       </div>
 
       <div className="mt-3.5 min-w-0">
-        <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-[#F4F6FA] group-hover:text-[#52D6D0] transition-colors">
+        <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-[#F4F6FA] [overflow-wrap:anywhere] group-hover:text-[#52D6D0] transition-colors">
           {item.name}
         </h3>
         {pathText && (
@@ -218,9 +218,9 @@ export function FileCard({
       </div>
 
       {/* Corpo do card */}
-      <div className="flex flex-1 flex-col justify-between p-4">
+      <div className="flex min-w-0 flex-1 flex-col justify-between p-4">
         <div className="min-w-0">
-          <h3 className="line-clamp-2 text-[14px] font-semibold leading-snug text-[#F4F6FA] group-hover:text-[#648BFF] transition-colors">
+          <h3 className="line-clamp-2 text-[14px] font-semibold leading-snug text-[#F4F6FA] [overflow-wrap:anywhere] group-hover:text-[#648BFF] transition-colors">
             {item.name}
           </h3>
           {pathText && (
@@ -256,7 +256,7 @@ export function FileCard({
                 e.stopPropagation();
                 onOpen(item);
               }}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#929BAA] transition-colors hover:bg-[#0D111A] hover:text-[#F4F6FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF]"
+              className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#929BAA] transition-colors hover:bg-[#0D111A] hover:text-[#F4F6FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] sm:h-10"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               <span>{item.hasPreview ? 'Visualizar' : 'Detalhes'}</span>
@@ -271,7 +271,7 @@ export function FileCard({
                 }}
                 aria-label="Copiar link"
                 title="Copiar link"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#929BAA] transition-colors hover:bg-[#0D111A] hover:text-[#F4F6FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#929BAA] transition-colors hover:bg-[#0D111A] hover:text-[#F4F6FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] sm:h-10 sm:w-10"
               >
                 <Share2 className="h-4 w-4" />
               </button>
@@ -284,7 +284,7 @@ export function FileCard({
                 }}
                 aria-label={`Baixar ${item.name}`}
                 title="Baixar arquivo"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#648BFF] transition-colors hover:bg-[#648BFF]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#648BFF] transition-colors hover:bg-[#648BFF]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] sm:h-10 sm:w-10"
               >
                 <Download className="h-4 w-4" />
               </button>
@@ -329,8 +329,8 @@ export function CompactListRow({
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="truncate text-sm font-medium text-[#F4F6FA] group-hover:text-[#648BFF] transition-colors">
+          <div className="flex min-w-0 items-center gap-2">
+            <h3 className="line-clamp-2 text-sm font-medium leading-snug text-[#F4F6FA] [overflow-wrap:anywhere] group-hover:text-[#648BFF] transition-colors sm:line-clamp-1 sm:truncate">
               {item.name}
             </h3>
           </div>
@@ -351,7 +351,7 @@ export function CompactListRow({
             {pathText && (
               <>
                 <span aria-hidden="true" className="text-[#293243]">·</span>
-                <span className="truncate text-[#929BAA]/75">{pathText}</span>
+                <span className="max-w-full truncate text-[#929BAA]/75">{pathText}</span>
               </>
             )}
           </div>
@@ -368,7 +368,7 @@ export function CompactListRow({
           }}
           aria-label={isFavorite ? 'Remover dos favoritos' : 'Favoritar'}
           title={isFavorite ? 'Remover dos favoritos' : 'Favoritar'}
-          className={`inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] ${
+          className={`inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] sm:h-10 sm:w-10 ${
             isFavorite
               ? 'text-[#52D6D0] hover:bg-[#0D111A]'
               : 'text-[#929BAA] hover:bg-[#0D111A] hover:text-[#F4F6FA]'
@@ -399,14 +399,14 @@ export function CompactListRow({
             }}
             aria-label={`Baixar ${item.name}`}
             title="Baixar"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#648BFF] transition-colors hover:bg-[#648BFF]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#648BFF] transition-colors hover:bg-[#648BFF]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#648BFF] sm:h-10 sm:w-10"
           >
             <Download className="h-4 w-4" />
           </button>
         ) : (
           <span
             aria-hidden="true"
-            className="inline-flex h-10 w-10 items-center justify-center text-[#929BAA] group-hover:text-[#52D6D0]"
+            className="inline-flex h-11 w-10 items-center justify-center text-[#929BAA] group-hover:text-[#52D6D0] sm:h-10"
           >
             <ChevronRight className="h-4 w-4" />
           </span>

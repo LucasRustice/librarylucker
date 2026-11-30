@@ -1,5 +1,6 @@
 import { CheckCircle2, ChevronDown, Info, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BrandMark } from './components/BrandMark';
 import { ExplorerToolbar } from './components/ExplorerToolbar';
 import { EmptyState, ErrorState, SetupGuideCard } from './components/FeedbackStates';
 import { Header } from './components/Header';
@@ -524,7 +525,7 @@ export default function App() {
     activeSection === 'browse' && (isSearching ? Boolean(searchNextToken) : Boolean(folderNextToken));
 
   return (
-    <div className="flex min-h-screen flex-col text-[#F4F6FA]">
+    <div className="flex min-h-[100dvh] flex-col overflow-x-hidden text-[#F4F6FA]">
       <Header
         activeSection={activeSection}
         favoritesCount={favorites.length}
@@ -550,7 +551,7 @@ export default function App() {
         }}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 pb-16 sm:px-6 lg:px-8">
         <HeroSearch
           searchInputRef={searchInputRef}
           searchQuery={searchQuery}
@@ -632,7 +633,7 @@ export default function App() {
 
             {/* Ação rápida de limpar favoritos quando houver itens salvos */}
             {activeSection === 'favorites' && favorites.length > 0 && (
-              <div className="mb-4 flex items-center justify-between text-xs text-[#929BAA]">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#929BAA]">
                 <span>Itens salvos localmente neste navegador</span>
                 <button
                   type="button"
@@ -640,7 +641,7 @@ export default function App() {
                     clearFavorites();
                     showToast('Lista de favoritos limpa', 'info');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#929BAA] transition-colors hover:bg-[#151A24] hover:text-rose-400"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#929BAA] transition-colors hover:bg-[#151A24] hover:text-rose-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Limpar favoritos</span>
@@ -814,7 +815,7 @@ export default function App() {
                   type="button"
                   onClick={handleLoadMore}
                   disabled={isLoadingMore}
-                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#293243] bg-[#151A24] px-6 text-sm font-medium text-[#F4F6FA] transition-colors hover:border-[#648BFF]/60 hover:bg-[#1B2230] disabled:opacity-50"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#293243] bg-[#151A24] px-6 text-sm font-medium text-[#F4F6FA] transition-colors hover:border-[#648BFF]/60 hover:bg-[#1B2230] disabled:opacity-50 sm:w-auto"
                 >
                   <ChevronDown className={`h-4 w-4 ${isLoadingMore ? 'animate-bounce' : ''}`} />
                   <span>{isLoadingMore ? 'Carregando mais...' : 'Carregar mais itens'}</span>
@@ -825,9 +826,12 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-[#293243]/70 bg-[#08090D]/90 py-6">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 text-xs text-[#929BAA] sm:flex-row sm:px-6 lg:px-8">
-          <span>Biblioteca Digital Lucker</span>
+      <footer className="border-t border-[#293243]/70 bg-[#08090D]/90 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-[#929BAA] sm:flex-row sm:px-6 sm:text-left lg:px-8">
+          <span className="inline-flex items-center gap-2 font-medium text-[#F4F6FA]/90">
+            <BrandMark className="h-5 w-5 shrink-0" />
+            <span>Biblioteca Digital Lucker</span>
+          </span>
           <span>Acervo servido sob demanda via Google Drive</span>
         </div>
       </footer>
@@ -847,14 +851,14 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none fixed bottom-5 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-2.5 rounded-xl border border-[#293243] bg-[#151A24]/95 px-4 py-3 text-sm text-[#F4F6FA] shadow-2xl backdrop-blur-md"
+          className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-2.5 rounded-xl border border-[#293243] bg-[#151A24]/95 px-4 py-3 text-sm text-[#F4F6FA] shadow-2xl backdrop-blur-md"
         >
           {toast.tone === 'success' ? (
             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#52D6D0]" />
           ) : (
             <Info className="h-4 w-4 shrink-0 text-[#648BFF]" />
           )}
-          <span className="leading-snug">{toast.message}</span>
+          <span className="min-w-0 break-words leading-snug">{toast.message}</span>
         </div>
       )}
     </div>
